@@ -1,4 +1,4 @@
-# WINDWARD POST — No Engine: Altitude Is Currency, Thermals Are Income
+# Windward Post — No Engine, Just Thermals
 
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/Hana7799/makefun-flight-game-20261219/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
@@ -18,15 +18,16 @@ aligned with its heading.
 - **12 named weather fronts** with real wind drift, **9 rival pilots**
   racing every leg, **12 harbour events**, daily seeded archipelago,
   meta best-score/campaigns in localStorage.
-- Golden-hour chase view: one hero glider banked over the archipelago,
-  a glowing ring chain, named storm walls with distance + counter,
-  and a minimal HUD (route, score/chain, race place, ALT/SPEED/VARIO,
-  hull, progress ribbon) that stays out of the frame.
+- Bright golden-hour chase view: one hero glider banked over the
+  archipelago, rival gliders racing in-scene, a glowing ring chain,
+  a golden thermal shaft, named storm walls at the frame edge, and a
+  three-chip HUD (route, score/race, one instrument bar) that stays
+  out of the frame.
 - WebAudio wind/vario/chimes, keyboard (←→↑↓/WASD, SPACE flare, M chart,
   H help, P pause) + mouse + touch. No build step, no network, no assets:
   plain ES modules under `game/`, simulation in `game/src/engine.js`
-  (pure, headless-playtested by an autopilot bot: 87% of 427 attempted
-  legs landed, median leg 67 s, 5 of 24 bot campaigns won outright).
+  (pure, headless-playtested by an autopilot bot: 94% of 561 attempted
+  legs landed, median leg 63 s, 13 of 24 bot campaigns won outright).
 
 ## Run it
 

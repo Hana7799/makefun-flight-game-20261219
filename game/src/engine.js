@@ -32,7 +32,7 @@ export function newGame(seed=20261219){
     message:'', msgT:0};
 }
 export function stats(g){
-  const gl=GLIDERS[g.glider]; let sink=gl.sink,lift=1,ring=170,cargo=1,hull=gl.hull,speed=0;
+  const gl=GLIDERS[g.glider]; let sink=gl.sink,lift=1,ring=200,cargo=1,hull=gl.hull,speed=0;
   for(const id of g.upgrades){ const u=UPGRADES[id];
     if(u.kind==='sink')sink+=u.amount; if(u.kind==='lift')lift+=u.amount;
     if(u.kind==='ring')ring+=u.amount; if(u.kind==='cargo')cargo+=u.amount;
@@ -60,7 +60,7 @@ export function startLeg(g,routeIdx=g.routeIdx){
       name:WEATHERS[(weather.id+i*3)%12].name, vx:(r()-0.5)*6, vy:(r()-0.5)*6}); }
   const st=stats(g);
   g.leg={route,from,to,weather,rings,thermals,storms,
-    x:from.x,y:from.y,alt:680,speed:st.cruise+10,heading:bearing(from,to),
+    x:from.x,y:from.y,alt:720,speed:st.cruise+10,heading:bearing(from,to),
     bank:0,pitch:0,vario:0,hull:Math.min(st.hullMax,g.hullCarry??st.hullMax),time:0,chain:0,ringsHit:0,
     inThermal:false,inStorm:false,stall:false,landed:false,crashed:false,
     rivals:RIVALS.map(rv=>({name:rv.name,prog:0,skill:rv.skill*(0.9+r()*0.25)})),
@@ -113,7 +113,7 @@ export function step(g,input,dt){
   if(leg.msgT>0) leg.msgT-=dt;
   // Rings: thread them for chain-multiplied score.
   for(const ring of leg.rings){ if(ring.hit) continue;
-    if(Math.hypot(leg.x-ring.x,leg.y-ring.y)<st.ring && Math.abs(leg.alt-ring.alt)<115){
+    if(Math.hypot(leg.x-ring.x,leg.y-ring.y)<st.ring && Math.abs(leg.alt-ring.alt)<145){
       ring.hit=true; leg.ringsHit++; leg.chain++;
       g.bestChain=Math.max(g.bestChain,leg.chain);
       const pts=Math.round(60*leg.chain*st.cargo); leg.scoreLeg+=pts;
@@ -125,11 +125,11 @@ export function step(g,input,dt){
   leg.myProg=clamp(myProg,0,1);
   // Landing: low, slow, roughly aligned with the runway heading.
   const dTo=dist(leg,leg.to), rwy=leg.to.runway*Math.PI/180;
-  const aligned=Math.abs(angDiff(leg.heading,rwy))<1.45||Math.abs(angDiff(leg.heading,rwy+Math.PI))<1.45;
+  const aligned=Math.abs(angDiff(leg.heading,rwy))<1.55||Math.abs(angDiff(leg.heading,rwy+Math.PI))<1.55;
   leg.canLand=dTo<leg.to.r*0.95 && leg.alt<90;
-  if(leg.alt<=Math.max(112,leg.to.peak*0.45) && dTo<leg.to.r*1.35){
-    if(leg.speed<56 && aligned) return landLeg(g,ev);
-    if(leg.speed>=56){ leg.hull-=4; leg.alt=175; leg.speed=41;
+  if(leg.alt<=Math.max(112,leg.to.peak*0.45) && dTo<leg.to.r*1.45){
+    if(leg.speed<58 && aligned) return landLeg(g,ev);
+    if(leg.speed>=58){ leg.hull-=4; leg.alt=175; leg.speed=41;
       say(leg,'TOO FAST — bounced off the runway! Flare with SPACE.'); ev.push('crash'); }
     else { leg.hull-=5; leg.alt=165; leg.speed=39;
       say(leg,`CROSSWIND LANDING — align with runway ${String(leg.to.runway).padStart(3,'0')}°`); ev.push('crash'); }
@@ -237,7 +237,7 @@ export function autopilot(g){
       want=bearing(leg,s)+(errS>=0?-1.25:1.25); }
   const err=angDiff(want,leg.heading);
   const bank=clamp(err*0.75,-0.58,0.58);
-  const desiredSpeed=dTo<900?34:49;
+  const desiredSpeed=dTo<900?38:56;
   let pitch=clamp((targetAlt-leg.alt)/300+(leg.speed-desiredSpeed)*0.018,-0.45,0.5);
   if(leg.speed<27) pitch=-0.38;
   if(dTo<750 && leg.alt>135) pitch=-1; // commit to the descent on final                        // dive to buy speed

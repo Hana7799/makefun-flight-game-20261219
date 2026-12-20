@@ -85,31 +85,32 @@ function stageCover(){
   g.routeIdx=7; g.credits=640; g.score=2480; g.glider=2; g.ownedGliders=[0,1,2];
   g.upgrades=[0,3,6,9]; startLeg(g,7);
   const leg=g.leg, to=leg.to, h=bearing(leg.from,to);
-  leg.heading=h; leg.x=to.x-Math.sin(h)*2600; leg.y=to.y+Math.cos(h)*2600;
-  leg.alt=640; leg.speed=57; leg.bank=0.58; leg.pitch=0.1; leg.vario=3.6;
+  leg.heading=h; leg.x=to.x-Math.sin(h)*1750; leg.y=to.y+Math.cos(h)*1750;
+  leg.alt=640; leg.speed=54; leg.bank=0.44; leg.pitch=0.08; leg.vario=3.6;
   leg.chain=3; leg.ringsHit=3; leg.scoreLeg=360; leg.hull=stats(g).hullMax*0.82;
-  leg.inThermal=true; leg.myProg=0.42; leg.time=74;
+  leg.inThermal=true; leg.myProg=0.46; leg.time=74; g.annotate=true;
   // Three rings threaded behind, three glowing ahead in a curving chain.
-  const ringAt=[[-520,-160],[-360,60],[-210,-40],[980,130],[1560,-230],[2180,190],[2820,-80]];
+  const ringAt=[[-520,-160],[-360,60],[-210,-40],[560,240],[1150,180],[1750,120],[2300,60]];
+  const ringAlt=[560,590,620,700,735,765,785];
   leg.rings.forEach((r,i)=>{ const [d,lat]=ringAt[i]||[2200,0];
     r.x=leg.x+Math.sin(h)*d+Math.cos(h)*lat; r.y=leg.y-Math.cos(h)*d+Math.sin(h)*lat;
-    r.alt=600+i*18; r.hit=i<3; });
+    r.alt=ringAlt[i]||700; r.hit=i<3; });
   const rx=Math.cos(h), ry=Math.sin(h);
-  leg.thermals[0]={x:leg.x+Math.sin(h)*1200-rx*560,y:leg.y-Math.cos(h)*1200-ry*560,
-    r:360,lift:9.4,phase:1.2};
-  leg.thermals[1]={x:leg.x+Math.sin(h)*2100-rx*300,y:leg.y-Math.cos(h)*2100-ry*300,
-    r:330,lift:8.2,phase:3.1};
-  leg.storms[0]={x:leg.x+Math.sin(h)*1950+rx*820,y:leg.y-Math.cos(h)*1950+ry*820,
-    r:780,name:'Stormledger Front',vx:0,vy:0};
+  leg.thermals[0]={x:leg.x+Math.sin(h)*780-rx*500,y:leg.y-Math.cos(h)*780-ry*500,
+    r:340,lift:9.4,phase:1.2};
+  leg.thermals[1]={x:leg.x+Math.sin(h)*1900-rx*650,y:leg.y-Math.cos(h)*1900-ry*650,
+    r:300,lift:8.2,phase:3.1};
+  leg.storms[0]={x:leg.x+Math.sin(h)*2600+rx*1850,y:leg.y-Math.cos(h)*2600+ry*1850,
+    r:620,name:'Stormledger Front',vx:0,vy:0};
   leg.trail=Array.from({length:40},(_,i)=>({x:leg.x-Math.sin(h)*i*26+Math.sin(i*0.4)*36,
     y:leg.y+Math.cos(h)*i*26,alt:leg.alt-i*2.2}));
-  leg.rivals.forEach((rv,i)=>rv.prog=0.29+i*0.023);
+  leg.rivals.forEach((rv,i)=>rv.prog=0.34+i*0.024);
   leg.msg='◎ CHAIN ×3 · +180'; leg.msgT=2.95; g.screen='fly';
 }
 const shot=params.get('shot');
 if(shot==='cover') stageCover();
-else if(shot==='title'){ stageCover(); g.screen='title'; }
-else if(shot==='delivered'){ stageCover();
+else if(shot==='title'){ stageCover(); g.annotate=false; g.screen='title'; }
+else if(shot==='delivered'){ stageCover(); g.annotate=false;
   g.debrief={route:g.leg.route,cargo:{icon:'MEDS',name:'medicine vials'},pay:315,
     ringScore:360,smooth:80,place:2,placeBonus:144,total:899,hullPct:82,
     time:64,rings:5,ringsTotal:6,chain:4};
@@ -118,7 +119,7 @@ else if(shot==='delivered'){ stageCover();
   g.screen='debrief'; }
 else if(shot==='hangar'){ g.credits=1280; g.score=2480; g.routeIdx=7;
   g.glider=2; g.ownedGliders=[0,1,2]; g.upgrades=[0,3,6,9,12];
-  startLeg(g,7); g.screen='map'; }
+  startLeg(g,7); g.annotate=false; g.screen='map'; }
 else if(shot==='win'){ stageCover(); g.legsDone=36; g.score=18420;
   g.credits=2310; g.bestChain=6; g.screen='win'; }
 else if(shot==='lose'){ stageCover(); g.legsDone=11; g.score=5210; g.screen='lose'; }

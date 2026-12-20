@@ -95,4 +95,4 @@ export const COUNTS = {islands:ISLANDS.length,routes:ROUTES.length,
   gliders:GLIDERS.length,upgrades:UPGRADES.length,weathers:WEATHERS.length,
   rivals:RIVALS.length,events:EVENTS.length,cargo:CARGO.length};
 
-export const TITLE = 'WINDWARD POST: NO ENGINE — 24 ISLANDS, 36 MAIL ROUTES, 8 GLIDERS, 18 UPGRADES, 12 STORM FRONTS, 9 RIVAL PILOTS; DIVE FOR SPEED, BANK TO CLIMB, LAND THE MAIL';
+export const TITLE = 'Windward Post — No Engine, Just Thermals · 24 Islands, 36 Mail Routes, 8 Gliders, 18 Upgrades, 12 Storm Fronts, 9 Rival Pilots';

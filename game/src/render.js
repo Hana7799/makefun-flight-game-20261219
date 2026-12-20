@@ -1,5 +1,6 @@
-// WINDWARD POST renderer v2: golden-hour chase view, one hero glider, a
-// glowing ring chain, a storm wall — and a HUD that stays out of the way.
+// WINDWARD POST renderer v3: bright golden-hour chase view, one hero
+// glider, rival gliders in-scene, a glowing ring chain, a storm wall at
+// the frame edge — and a three-chip HUD that stays out of the way.
 // Canvas only, no assets: everything is drawn from simulation state.
 // Design rule: every frame must read at thumbnail size. Labels only where
 // they earn it (target island, next ring, named storm when close).
@@ -42,17 +43,17 @@ function drawSky(c,g){
   const leg=g.leg, t=leg?leg.time:0;
   // Golden hour: indigo zenith -> amber horizon -> deep teal sea.
   const sky=c.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,'#173a5e');sky.addColorStop(0.3,'#2e6f9e');
-  sky.addColorStop(0.47,'#7fb8c9');sky.addColorStop(0.55,'#f7c873');
-  sky.addColorStop(0.585,'#f2a65a');sky.addColorStop(0.6,'#14607e');
-  sky.addColorStop(1,'#07304a');c.fillStyle=sky;c.fillRect(0,0,W,H);
+  sky.addColorStop(0,'#2f6d9e');sky.addColorStop(0.3,'#6fb3d6');
+  sky.addColorStop(0.47,'#bfe3ea');sky.addColorStop(0.55,'#ffd98a');
+  sky.addColorStop(0.585,'#ffb26b');sky.addColorStop(0.6,'#17708f');
+  sky.addColorStop(1,'#0b4566');c.fillStyle=sky;c.fillRect(0,0,W,H);
   // Low sun, left of centre, big soft glow — the drama anchor.
-  const sx=430,sy=398;
-  const sg=c.createRadialGradient(sx,sy,10,sx,sy,430);
+  const sx=330,sy=382;
+  const sg=c.createRadialGradient(sx,sy,10,sx,sy,360);
   sg.addColorStop(0,'rgba(255,236,170,0.95)');sg.addColorStop(0.18,'rgba(255,196,96,0.55)');
   sg.addColorStop(0.55,'rgba(247,160,80,0.16)');sg.addColorStop(1,'rgba(247,160,80,0)');
   c.fillStyle=sg;c.fillRect(0,0,W,H);
-  c.fillStyle='#fff0bc';c.beginPath();c.arc(sx,sy,44,0,7);c.fill();
+  c.fillStyle='#fff3c4';c.beginPath();c.arc(sx,sy,36,0,7);c.fill();
   // Sun glitter path on the sea.
   for(let i=0;i<60;i++){const y=440+hash(i*3)*268, spread=40+(y-440)*0.55;
     const x=sx+(hash(i*7)-0.5)*spread*2+Math.sin(t*1.6+i)*7, w=14+hash(i)*54;
@@ -63,14 +64,14 @@ function drawSky(c,g){
   for(let i=0;i<26;i++){const y=452+hash(i*11)*250,x=hash(i*13)*1400-60,w=22+hash(i)*48;
     c.beginPath();c.arc(x,y,w,3.4,5.85);c.stroke();}
   // Distant island silhouettes on the horizon (parallax depth).
-  c.fillStyle='rgba(23,58,84,0.55)';
+  c.fillStyle='rgba(23,58,84,0.34)';
   for(let i=0;i<7;i++){const x=((hash(i*17)*1700-(leg?leg.x*0.012:0))%1700+1700)%1700-210;
     const w=130+hash(i*19)*230,h=16+hash(i*23)*30;
     c.beginPath();c.moveTo(x-w/2,432);c.quadraticCurveTo(x,432-h*2,x+w/2,432);c.closePath();c.fill();}
   // Warm-lit clouds, few and large, drifting slowly.
-  for(let i=0;i<11;i++){
+  for(let i=0;i<8;i++){
     const cx=((hash(i*29)*1900-t*(5+hash(i)*7)-(leg?leg.x*0.02:0))%1900+1900)%1900-310;
-    const cy=52+hash(i*31)*240,s=0.8+hash(i*37)*1.5;
+    const cy=42+hash(i*31)*175,s=0.7+hash(i*37)*1.1;
     for(const [ox,oy,r] of [[0,0,46],[-42,9,32],[42,9,34],[0,-20,32]]){
       c.fillStyle='rgba(255,225,190,0.5)';
       c.beginPath();c.ellipse(cx+ox*s,cy+oy*s+7*s,r*s,r*0.5*s,0,0,7);c.fill();
@@ -78,7 +79,7 @@ function drawSky(c,g){
       c.beginPath();c.ellipse(cx+ox*s,cy+oy*s,r*s,r*0.54*s,0,0,7);c.fill();}}
   // A few birds, small.
   c.strokeStyle='rgba(16,42,62,0.8)';c.lineWidth=2.4;
-  for(let i=0;i<7;i++){const bx=(hash(i*41)*1280+t*20*(1+hash(i)*0.4))%1400-60;
+  for(let i=0;i<5;i++){const bx=(hash(i*41)*1280+t*20*(1+hash(i)*0.4))%1400-60;
     const by=110+hash(i*43)*190+Math.sin(t*2+i)*6,f=Math.sin(t*9+i*2)*5;
     c.beginPath();c.moveTo(bx-11,by+f);c.quadraticCurveTo(bx,by-6,bx,by);
     c.quadraticCurveTo(bx,by-6,bx+11,by+f);c.stroke();}
@@ -86,7 +87,8 @@ function drawSky(c,g){
 
 function drawIsland(c,g,is,leg){
   const p=proj(leg,is.x,is.y,0); if(!p||p.x<-560||p.x>W+560) return;
-  const w=Math.min(is.r*1.18*p.s,560), h=w*0.3; if(w<10){
+  if(leg.to.id!==is.id&&p.fwd<420) return; // foreground islands never block the frame
+  const w=Math.min(is.r*1.18*p.s,460), h=w*0.3; if(w<10){
     c.fillStyle='rgba(20,70,60,0.8)';c.beginPath();c.ellipse(p.x,p.y,Math.max(5,w),3.4,0,0,7);c.fill();return;}
   const isTarget=leg.to.id===is.id;
   // Foam, sand, grass with a shaded (dark) east flank for depth.
@@ -97,7 +99,7 @@ function drawIsland(c,g,is,leg){
   gr.addColorStop(0,'#8fce6a');gr.addColorStop(0.55,'#4da35c');gr.addColorStop(1,'#1f5c3d');
   c.fillStyle=gr;c.beginPath();c.ellipse(p.x,p.y-h*0.15,w*0.46,h*0.52,0,0,7);c.fill();
   // Peak with sunlit west face / shadow east face.
-  const peakY=p.y-h*(0.62+is.peak/190);
+  const peakY=p.y-h*(0.5+is.peak/260);
   c.fillStyle='#57a863';c.beginPath();
   c.moveTo(p.x-w*0.33,p.y-h*0.18);c.quadraticCurveTo(p.x-w*0.08,peakY,p.x,peakY);
   c.lineTo(p.x,p.y+h*0.05);c.quadraticCurveTo(p.x-w*0.2,p.y+h*0.02,p.x-w*0.33,p.y-h*0.18);c.fill();
@@ -115,20 +117,21 @@ function drawIsland(c,g,is,leg){
       c.fillStyle='#fff3d6';c.fillRect(hx-hs/2,hy-hs/2,hs,hs*0.75);
       c.fillStyle=is.color;c.beginPath();c.moveTo(hx-hs*0.65,hy-hs/2);
       c.lineTo(hx,hy-hs*1.15);c.lineTo(hx+hs*0.65,hy-hs/2);c.closePath();c.fill();}}
-  if(w>170){const lx=p.x+w*0.31,ly=p.y-h*0.4,lh=w*0.17; // lighthouse
+  if(w>300){const lx=p.x+w*0.31,ly=p.y-h*0.4,lh=w*0.17; // lighthouse
     c.fillStyle='#ffffff';c.fillRect(lx-5.5,ly-lh,11,lh);
     c.fillStyle='#e63946';c.fillRect(lx-5.5,ly-lh,11,lh*0.28);c.fillRect(lx-5.5,ly-lh*0.45,11,lh*0.2);
     c.fillStyle='#ffd166';c.beginPath();c.arc(lx,ly-lh-7,7.5,0,7);c.fill();}
   // Runway strip (glows on the target island).
-  const ra=(is.runway*Math.PI/180)-leg.heading, rl=w*0.7, rw2=Math.max(4.5,w*0.05);
-  c.save();c.translate(p.x,p.y-h*0.08);c.rotate(Math.sin(ra)*0.9);
+  const ra=(is.runway*Math.PI/180)-leg.heading, rl=w*0.58, rw2=Math.max(4.5,w*0.05);
+  if(isTarget||w>270){
+  c.save();c.translate(p.x,p.y-h*0.08);c.rotate(Math.sin(ra)*0.55);
   if(isTarget){c.shadowColor='#ffd166';c.shadowBlur=18;}
   c.fillStyle='#3d4149';rr(c,-rl/2,-rw2/2,rl,rw2,3);c.fill();c.shadowBlur=0;
   c.fillStyle='#ffffff';for(let i=-4;i<=4;i++)c.fillRect(i*rl/10-2,-1.4,rl/16,2.8);
   c.fillStyle='#ffd166';c.fillRect(-rl/2,-rw2/2,5,rw2);c.fillRect(rl/2-5,-rw2/2,5,rw2);
-  c.restore();
+  c.restore();}
   // ONLY the target island gets a label — one chip, no clutter.
-  if(isTarget&&w>60){
+  if(isTarget&&w>60&&g.screen==='fly'){
     const label=`▼ ${is.name} · RWY ${String(is.runway).padStart(3,'0')}°`;
     c.font=F(16,900);const lw=c.measureText(label).width+34;
     chip(c,p.x-lw/2,peakY-46,lw,32,'rgba(122,32,20,0.9)','#ffb703');
@@ -137,31 +140,34 @@ function drawIsland(c,g,is,leg){
 
 function drawThermal(c,g,th,leg){
   const p=proj(leg,th.x,th.y,leg.alt); if(!p||p.x<-300||p.x>W+300) return;
-  const w=th.r*p.s*0.66; if(w<20) return;
-  const top=p.y-340*p.s-110, bot=p.y+210*p.s+50;
+  const w=th.r*p.s*0.46; if(w<16) return;
+  const top=p.y-230*p.s-70, bot=p.y+150*p.s+40;
   const gr=c.createLinearGradient(0,top,0,bot);
-  gr.addColorStop(0,'rgba(255,209,102,0)');gr.addColorStop(0.5,'rgba(255,183,3,0.13)');
+  gr.addColorStop(0,'rgba(255,209,102,0)');gr.addColorStop(0.5,'rgba(255,183,3,0.34)');
   gr.addColorStop(1,'rgba(255,209,102,0)');
   c.fillStyle=gr;c.beginPath();c.ellipse(p.x,(top+bot)/2,w,(bot-top)/2,0,0,7);c.fill();
-  c.strokeStyle='rgba(255,196,64,0.38)';c.lineWidth=2.4;
-  for(let i=0;i<3;i++){const yy=bot-((leg.time*52+i*100+th.phase*40)%(bot-top));
+  c.strokeStyle='rgba(255,170,0,0.65)';c.lineWidth=3;
+  for(let i=0;i<2;i++){const yy=bot-((leg.time*52+i*100+th.phase*40)%(bot-top));
     c.beginPath();c.ellipse(p.x,yy,w*(0.45+0.18*i),w*0.15,0,0.15,5.6);c.stroke();}
   c.fillStyle='#ffe29a';
-  for(let i=0;i<8;i++){const yy=bot-((leg.time*78+i*71+th.phase*90)%(bot-top));
+  for(let i=0;i<5;i++){const yy=bot-((leg.time*78+i*71+th.phase*90)%(bot-top));
     const xx=p.x+Math.sin(leg.time*2.4+i*2.1)*w*0.7;
     c.beginPath();c.arc(xx,yy,3.4,0,7);c.fill();}
-  // No text label: the golden column IS the label. One ▲ when close.
-  if(w>95)shadowTxt(c,'▲',p.x,top+24,30,'#ffd166');
+  // No text label: the golden column IS the label. Rising chevrons when close.
+  if(w>90)for(let i=0;i<3;i++){const yy=bot-130-((leg.time*60+i*((bot-top-160)/3))%(bot-top-160));
+    shadowTxt(c,'▲',p.x,yy,30,'#ffb703');}
 }
 function drawStorm(c,g,s,leg){
   const p=proj(leg,s.x,s.y,leg.alt); if(!p||p.x<-520||p.x>W+520) return null;
-  const w=s.r*p.s*1.7; if(w<26) return p;
-  const cy=p.y-150*p.s-60;
+  const w=s.r*p.s*1.3; if(w<26) return p;
+  const cy=p.y-90*p.s-34;
   // A dark WALL: stacked billows from horizon to high sky, flat dark base.
-  for(let i=0;i<14;i++){const ox=(hash(s.r+i*3)-0.5)*w*1.7,oy=(hash(s.r+i*7)-0.5)*w*0.5;
-    c.fillStyle=i%2?'rgba(30,32,52,0.95)':'rgba(52,55,82,0.95)';
-    c.beginPath();c.ellipse(p.x+ox,cy+oy,w*0.36,w*0.22,0,0,7);c.fill();}
-  c.fillStyle='rgba(24,26,44,0.92)';
+  const billows=[[-0.72,0.1],[-0.42,-0.14],[-0.1,-0.22],[0.24,-0.16],[0.56,-0.05],[0.8,0.12],
+    [-0.55,0.24],[-0.18,0.16],[0.2,0.2],[0.58,0.26],[0,-0.02],[0.38,0.02]];
+  billows.forEach(([bx,by],i)=>{
+    c.fillStyle=i%2?'rgba(46,53,82,0.95)':'rgba(66,74,108,0.95)';
+    c.beginPath();c.ellipse(p.x+bx*w,cy+by*w,w*0.34,w*0.21,0,0,7);c.fill();});
+  c.fillStyle='rgba(45,52,80,0.9)';
   c.beginPath();c.ellipse(p.x,cy+w*0.2,w*0.92,w*0.2,0,0,7);c.fill();
   // Rain curtain under the wall.
   const rg=c.createLinearGradient(0,cy+w*0.2,0,cy+w*0.95);
@@ -170,7 +176,7 @@ function drawStorm(c,g,s,leg){
   c.moveTo(p.x-w*0.85,cy+w*0.22);c.lineTo(p.x+w*0.85,cy+w*0.22);
   c.lineTo(p.x+w*0.7,cy+w*0.95);c.lineTo(p.x-w*0.98,cy+w*0.95);c.closePath();c.fill();
   c.strokeStyle='rgba(170,205,255,0.5)';c.lineWidth=2;
-  for(let i=0;i<30;i++){const rx=p.x+(hash(i*3+s.r)-0.5)*w*1.65;
+  for(let i=0;i<18;i++){const rx=p.x+(hash(i*3+s.r)-0.5)*w*1.65;
     const ry=cy+w*0.24+((leg.time*300+i*37)%(w*0.68));
     c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-8,ry+22);c.stroke();}
   if(Math.sin(leg.time*2.7+s.r)>0.82){ // lightning fork
@@ -185,14 +191,14 @@ function drawRings(c,leg){
   const next=leg.rings.find(r=>!r.hit);
   const pts=leg.rings.map(r=>({r,p:proj(leg,r.x,r.y,r.alt)}));
   // Dashed golden chain line threading the remaining rings.
-  c.strokeStyle='rgba(255,209,102,0.75)';c.lineWidth=3;c.setLineDash([10,9]);
+  c.strokeStyle='rgba(255,209,102,0.65)';c.lineWidth=2.6;c.setLineDash([10,9]);
   c.beginPath();let started=false;
   for(const {r,p} of pts){ if(r.hit||!p) continue;
     if(!started){c.moveTo(W/2,470);started=true;} c.lineTo(p.x,p.y); }
   if(started)c.stroke(); c.setLineDash([]);
   for(const {r,p} of [...pts].sort((a,b)=>(b.p?.fwd||0)-(a.p?.fwd||0))){
     if(!p||p.fwd<130) continue; // threaded rings vanish behind you
-    const rad=clamp(98*p.s,10,108), isNext=r===next;
+    const rad=clamp(92*p.s,10,86), isNext=r===next;
     c.save();
     if(isNext){c.shadowColor='#ffb703';c.shadowBlur=26;}
     c.lineWidth=clamp(15*p.s,3.5,19);
@@ -211,11 +217,11 @@ function drawRings(c,leg){
 }
 
 function drawGlider(c,g,big=false){
-  const leg=g.leg, cx=W/2, cy=(big?486:498)+Math.sin(leg.time*2.2)*4-leg.pitch*34;
-  const S=big?1.18:1.06;
+  const leg=g.leg, cx=W/2, cy=(big?502:516)+Math.sin(leg.time*2.2)*4-leg.pitch*30;
+  const S=big?0.88:0.79;
   // Speed lines when diving fast — feel the bought speed.
-  if(leg.speed>52){c.strokeStyle='rgba(255,255,255,0.55)';c.lineWidth=3;
-    for(let i=0;i<16;i++){const a=hash(i*7+Math.floor(leg.time*9))*6.28;
+  if(leg.speed>54){c.strokeStyle='rgba(255,255,255,0.45)';c.lineWidth=2.6;
+    for(let i=0;i<10;i++){const a=hash(i*7+Math.floor(leg.time*9))*6.28;
       const r0=250+hash(i*11)*330,len=46+hash(i*13)*80;
       const x=cx+Math.cos(a)*r0,y=cy-40+Math.sin(a)*r0*0.55;
       c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*len,y+Math.sin(a)*len*0.55);c.stroke();}}
@@ -228,7 +234,7 @@ function drawGlider(c,g,big=false){
   const sh=clamp(leg.alt/950,0.14,0.85);
   c.fillStyle=`rgba(0,26,44,${0.36-sh*0.2})`;
   c.beginPath();c.ellipse(cx+leg.bank*90,cy+150+leg.alt*0.05,(250*sh+50)*S,(24*sh+7)*S,leg.bank*0.3,0,7);c.fill();
-  c.save();c.translate(cx,cy);c.rotate(leg.bank*0.78);c.scale(S,S);
+  c.save();c.translate(cx,cy);c.rotate(leg.bank*0.62);c.scale(S,S);
   const flex=Math.sin(leg.time*3)*5+Math.abs(leg.bank)*11;
   // Long sailplane wings, sunlit cream to ember tips, dark outline.
   for(const s of [-1,1]){
@@ -263,76 +269,113 @@ function drawGlider(c,g,big=false){
   c.restore();
 }
 
+
+// Rival gliders in-scene: the nine racers ahead of you, drawn where their
+// race progress puts them on the lane (lateral offsets keep them readable).
+const RIVAL_COLORS=['#e63946','#457b9d','#2a9d8f','#f3722c','#9d4edd','#e9c46a','#00b4d8','#ef476f','#90be6d'];
+function drawRivals(c,g){
+  const leg=g.leg;
+  const sorted=[...leg.rivals].map((rv,i)=>({...rv,i}))
+    .sort((a,b)=>a.prog-b.prog);
+  for(const rv of sorted){
+    const fwd=520+(rv.prog-(leg.myProg||0))*6500;
+    if(fwd<380||fwd>3800) continue;
+    const lat=(rv.i%2?1:-1)*(300+(rv.i%3)*90)+Math.sin(leg.time*0.7+rv.i*2.4)*30;
+    const alt=leg.alt+((rv.i%3)-1)*85;
+    const dx=Math.sin(leg.heading)*fwd+Math.cos(leg.heading)*lat;
+    const dy=-Math.cos(leg.heading)*fwd+Math.sin(leg.heading)*lat;
+    const q=proj(leg,leg.x+dx,leg.y+dy,alt);
+    if(!q||q.x<40||q.x>W-40||q.y<70||q.y>H-120) continue;
+    const span=clamp(86*q.s,20,60), bank=Math.sin(leg.time*1.3+rv.i*1.7)*0.35;
+    c.save();c.translate(q.x,q.y);c.rotate(bank);
+    c.fillStyle='#fff3d6';
+    c.beginPath();c.moveTo(-span/2,0);c.quadraticCurveTo(0,-span*0.16,span/2,0);
+    c.quadraticCurveTo(0,span*0.1,-span/2,0);c.fill();
+    c.strokeStyle='rgba(20,40,60,0.7)';c.lineWidth=1.6;c.stroke();
+    c.fillStyle=RIVAL_COLORS[rv.i];
+    c.beginPath();c.arc(-span/2,0,span*0.055,0,7);c.arc(span/2,0,span*0.055,0,7);c.fill();
+    c.beginPath();c.ellipse(0,span*0.05,span*0.06,span*0.15,0,0,7);c.fill();
+    c.fillStyle='#264653';
+    c.beginPath();c.moveTo(-span*0.16,span*0.2);c.lineTo(span*0.16,span*0.2);
+    c.lineTo(0,span*0.1);c.closePath();c.fill();
+    c.restore();
+
+  }
+}
+
 function drawHUD(c,g,stormInfo){
   const leg=g.leg, st=stats(g), cargo=CARGO[leg.route.cargo];
   const dTo=dist(leg,leg.to);
-  // Top-left: ONE route chip (route, cargo, distance). Nothing else.
-  chip(c,16,14,404,66);
-  txt(c,`ROUTE ${leg.route.id+1}/36 · ${leg.from.name} → ${leg.to.name}`,32,36,19,'#ffffff','left',900);
-  txt(c,`${cargo.icon} ${cargo.name} · pay ${leg.route.pay+cargo.pay}c · ${Math.round(dTo)} m to runway`,32,62,15,'#ffe2a8');
-  // Top-centre: slim compass.
-  chip(c,W/2-190,14,380,40,'rgba(8,32,48,0.72)');
-  const hdg=deg(leg.heading);
-  for(let d=-45;d<=45;d+=15){const v=((Math.round((hdg+d)/15)*15)%360+360)%360;
-    const x=W/2+(v-hdg>180?v-hdg-360:v-hdg<-180?v-hdg+360:v-hdg)*3.4;
-    if(x>W/2-160&&x<W/2+160)txt(c,v%90===0?['N','E','S','W'][v/90]:String(v).padStart(3,'0'),
-      x,34,v%90===0?19:13,v%90===0?'#ffd166':'#cfe8f2','center',900);}
-  c.fillStyle='#e76f51';c.beginPath();c.moveTo(W/2-8,54);c.lineTo(W/2+8,54);c.lineTo(W/2,42);c.fill();
-  // Top-right: score + rings + chain in one chip; race place below it.
-  chip(c,W-330,14,314,66);
-  txt(c,`SCORE ${g.score+leg.scoreLeg}`,W-314,36,21,'#ffd166','left',900);
-  txt(c,`◎ rings ${leg.ringsHit}/${leg.rings.length} · chain ×${Math.max(1,leg.chain)}`,W-314,62,15,'#ffffff');
+  // Top-left: ONE route chip. Top-right: ONE score/race chip. That's it.
+  chip(c,16,14,372,58);
+  txt(c,`ROUTE ${leg.route.id+1}/36 · ${leg.from.name} → ${leg.to.name}`,32,34,18,'#ffffff','left',900);
+  txt(c,`${cargo.icon} ${cargo.name} · pay ${leg.route.pay+cargo.pay}c · ${Math.round(dTo)} m to runway`,32,57,14,'#ffe2a8');
   const place=1+leg.rivals.filter(rv=>rv.prog>leg.myProg).length;
-  chip(c,W-330,88,314,36,'rgba(8,32,48,0.66)');
-  txt(c,`RACE ${place}${['st','nd','rd'][place-1]||'th'} of 10 · ${leg.weather.name}`,W-173,106,15,'#cfe8f2','center',800);
-  // Named-storm warning only when it matters, one line + counter.
-  if(stormInfo&&stormInfo.d<2600){const {s,d}=stormInfo;
-    chip(c,W-430,132,414,40,'rgba(90,18,24,0.92)','#ff8c42');
-    txt(c,`⚠ ${s.name.toUpperCase()} ${Math.round(d)} m — climb above 760 m`,W-223,152,15.5,'#ffd9a0','center',900);}
-  // Centre pills: thermal income / stall / flare — one at a time.
-  if(leg.stall){chip(c,W/2-215,66,430,42,'rgba(120,20,20,0.94)','#ff6b6b');
-    txt(c,'⚠ STALL — DIVE (↓) TO BUY SPEED',W/2,87,18,'#ffffff','center',900);}
-  else if(leg.canLand){chip(c,W/2-250,66,500,46,'rgba(18,90,50,0.94)','#8be0a4');
-    txt(c,`FLARE! align RWY ${String(leg.to.runway).padStart(3,'0')}° · SPACE to bleed speed`,W/2,89,18,'#eaffef','center',900);}
-  else if(leg.inThermal){chip(c,W/2-170,66,340,40,'rgba(122,74,0,0.92)','#ffb703');
-    txt(c,`▲ THERMAL ${leg.vario>=0?'+':''}${leg.vario.toFixed(1)} m/s — bank to climb`,W/2,86,16.5,'#fff3d6','center',900);}
-  // Combo popup: big, pops in, fades out. The fun, front and centre.
-  if(leg.msgT>0){const pop=1+Math.max(0,leg.msgT-2.7)*0.9;
+  chip(c,W-388,14,372,58);
+  txt(c,`SCORE ${g.score+leg.scoreLeg}`,W-372,34,20,'#ffd166','left',900);
+  txt(c,`◎ ${leg.ringsHit}/${leg.rings.length} · chain ×${Math.max(1,leg.chain)}`,W-32,34,15,'#ffffff','right',800);
+  txt(c,`RACE ${place}${['st','nd','rd'][place-1]||'th'} of 10 · ${leg.weather.name}`,W-202,57,14,'#cfe8f2','center',800);
+  // Annotated action moment (cover staging): three callouts, leader lines.
+  if(g.annotate){
+    const next=leg.rings.find(r=>!r.hit);
+    const th=leg.thermals[0], stm=leg.storms[0];
+    const calls=[
+      {x:28,label:`▲ THERMAL ${leg.vario>=0?'+':''}${leg.vario.toFixed(1)} — bank to climb`,
+       p:th?proj(leg,th.x,th.y,leg.alt+180):null,fill:'rgba(122,74,0,0.92)',line:'#ffb703'},
+      {x:640,label:next?`◎ RING ${next.id+1} · CHAIN ×${Math.max(1,leg.chain)}`:'◎ RING CHAIN',
+       p:next?proj(leg,next.x,next.y,next.alt):null,fill:'rgba(8,32,48,0.88)',line:'#ffd166'},
+      {x:1002,label:stm?`⚠ ${stm.name.toUpperCase()}`:'⚠ STORM FRONT',
+       p:stm?proj(leg,stm.x,stm.y,leg.alt+280):null,fill:'rgba(90,18,24,0.92)',line:'#ff8c42'}];
+    for(const call of calls){
+      if(call.p){c.strokeStyle='rgba(255,255,255,0.85)';c.lineWidth=2;c.setLineDash([5,5]);
+        c.beginPath();c.moveTo(call.x+125,126);c.lineTo(call.p.x,call.p.y);c.stroke();c.setLineDash([]);
+        c.fillStyle='#ffffff';c.beginPath();c.arc(call.p.x,call.p.y,4.5,0,7);c.fill();}
+      chip(c,call.x,92,250,34,call.fill,call.line);
+      txt(c,call.label,call.x+125,109,14.5,'#fff8e7','center',900);}
+  }
+  // Centre pill: stall / flare / thermal — one at a time, only when it matters.
+  if(leg.stall){chip(c,W/2-215,84,430,40,'rgba(120,20,20,0.94)','#ff6b6b');
+    txt(c,'⚠ STALL — DIVE (↓) TO BUY SPEED',W/2,104,18,'#ffffff','center',900);}
+  else if(leg.canLand){chip(c,W/2-250,84,500,42,'rgba(18,90,50,0.94)','#8be0a4');
+    txt(c,`FLARE! align RWY ${String(leg.to.runway).padStart(3,'0')}° · SPACE to bleed speed`,W/2,105,18,'#eaffef','center',900);}
+  else if(leg.inThermal&&!g.annotate){chip(c,W/2-170,84,340,38,'rgba(122,74,0,0.92)','#ffb703');
+    txt(c,`▲ THERMAL ${leg.vario>=0?'+':''}${leg.vario.toFixed(1)} m/s — bank to climb`,W/2,103,16,'#fff3d6','center',900);}
+  // Named-storm warning only when imminent (annotation covers the cover).
+  if(!g.annotate&&stormInfo&&stormInfo.d<1800){const {s:stm,d}=stormInfo;
+    chip(c,W-388,80,372,34,'rgba(90,18,24,0.92)','#ff8c42');
+    txt(c,`⚠ ${stm.name.toUpperCase()} ${Math.round(d)} m — climb above 760 m`,W-202,97,14,'#ffd9a0','center',900);}
+  // Combo popup: pops in, fades out (suppressed under annotations).
+  if(leg.msgT>0&&!g.annotate){const pop=1+Math.max(0,leg.msgT-2.7)*0.9;
     c.save();c.globalAlpha=clamp(leg.msgT/0.8,0,1);
-    shadowTxt(c,leg.msg,W/2,152,Math.round(34*pop),'#ffd166');c.restore();}
-  // Bottom-left: the three numbers that fly the glider. Big.
-  chip(c,16,H-88,392,72);
+    shadowTxt(c,leg.msg,W/2,146,Math.round(31*pop),'#ffd166');c.restore();}
+  // Bottom: ONE slim instrument bar — ALT/SPEED/VARIO, race ribbon, hull.
+  chip(c,16,H-70,1248,54,'rgba(8,32,48,0.8)');
   const cells=[['ALT',`${Math.round(leg.alt)} m`,'#8be0a4'],
     ['SPEED',`${Math.round(leg.speed)}`,'#ffd166'],
     ['VARIO',`${leg.vario>=0?'+':''}${leg.vario.toFixed(1)}`,leg.vario>=0?'#8be0a4':'#ff8c42']];
-  cells.forEach(([label,value,color],i)=>{const x=44+i*128;
-    txt(c,label,x,H-66,12,'#9db8c4','left',800);
-    txt(c,value,x,H-38,29,color,'left',900);});
-  // Bottom-right: hull + credits + glider.
-  chip(c,W-408,H-88,392,72);
-  txt(c,`HULL ${Math.max(0,Math.round(leg.hull))}/${st.hullMax}`,W-380,H-66,13,'#ffffff','left',800);
-  bar(c,W-380,H-52,336,12,leg.hull/st.hullMax,leg.hull>st.hullMax*0.35?'#43aa8b':'#e63946');
-  txt(c,`${g.credits}c · ${st.glider.name}`,W-380,H-30,15,'#ffe2a8','left',800);
-  // Bottom-centre progress ribbon: you vs the nine rivals, one line.
-  chip(c,436,H-88,408,72,'rgba(8,32,48,0.72)');
-  const rx0=472,rx1=808,ry=H-52;
+  cells.forEach(([label,value,color],i)=>{const x=40+i*118;
+    txt(c,label,x,H-52,11,'#9db8c4','left',800);
+    txt(c,value,x,H-30,26,color,'left',900);});
+  const rx0=478,rx1=800,ry=H-34;
+  txt(c,leg.from.name,rx0,ry-19,12,'rgba(255,248,231,0.85)','left',700);
+  txt(c,leg.to.name,rx1,ry-19,12,'#ffd166','right',900);
   c.strokeStyle='rgba(255,248,231,0.55)';c.lineWidth=3;
   c.beginPath();c.moveTo(rx0,ry);c.lineTo(rx1,ry);c.stroke();
   c.fillStyle='#ffd166';c.beginPath();c.arc(rx1,ry,6,0,7);c.fill();
-  txt(c,leg.from.name,rx0+16,ry-20,12,'rgba(255,248,231,0.85)','center',700);
-  txt(c,leg.to.name,rx1-16,ry-20,12,'#ffd166','center',900);
   for(const rv of leg.rivals){c.fillStyle=rv.prog>leg.myProg?'#ff8c66':'#7fd1a8';
     c.beginPath();c.arc(rx0+(rx1-rx0)*clamp(rv.prog,0,1),ry,4,0,7);c.fill();}
   const mx=rx0+(rx1-rx0)*clamp(leg.myProg,0,1);
   c.fillStyle='#ffffff';c.beginPath();c.moveTo(mx,ry-11);c.lineTo(mx+8,ry+7);c.lineTo(mx-8,ry+7);c.closePath();c.fill();
-  txt(c,'←→ bank · ↑ climb · ↓ dive · SPACE flare · H help',W/2,H-28,12,'rgba(255,248,231,0.7)','center',700);
+  txt(c,`HULL ${Math.max(0,Math.round(leg.hull))}/${st.hullMax} · ${g.credits}c · ${st.glider.name}`,850,H-52,13,'#ffffff','left',800);
+  bar(c,850,H-40,394,12,leg.hull/st.hullMax,leg.hull>st.hullMax*0.35?'#43aa8b':'#e63946');
 }
 
 function drawScene(c,g,bigGlider=false){
   drawSky(c,g); const leg=g.leg; if(!leg) return null;
   const objs=[];
   for(const is of g.islands)objs.push({k:'is',o:is,f:dist(leg,is)});
-  for(const th of leg.thermals)objs.push({k:'th',o:th,f:dist(leg,th)});
+  for(const th of [...leg.thermals].sort((a,b)=>dist(leg,a)-dist(leg,b)).slice(0,2))
+    objs.push({k:'th',o:th,f:dist(leg,th)});
   for(const s of leg.storms)objs.push({k:'st',o:s,f:dist(leg,s)});
   objs.sort((a,b)=>b.f-a.f);
   let stormInfo=null;
@@ -341,6 +384,7 @@ function drawScene(c,g,bigGlider=false){
     else if(k==='th')drawThermal(c,g,o,leg);
     else {const p=drawStorm(c,g,o,leg);
       if(f<2400&&(!stormInfo||f<stormInfo.d))stormInfo={s:o,d:f,p};}}
+  drawRivals(c,g);
   if(g.screen!=='title')drawRings(c,leg); // title is hero art, no HUD clutter
   // Target arrow only when the runway is off-screen.
   const tp=proj(leg,leg.to.x,leg.to.y,0);
@@ -357,9 +401,9 @@ function overlay(c,alpha=0.45){c.fillStyle=`rgba(4,26,40,${alpha})`;c.fillRect(0
 function bigTitle(c,g){
   // Hero art, not a text box: scene + glider carry it, type sits on top.
   const grad=c.createLinearGradient(0,0,0,340);
-  grad.addColorStop(0,'rgba(6,28,46,0.72)');grad.addColorStop(1,'rgba(6,28,46,0)');
-  c.fillStyle=grad;c.fillRect(0,0,W,340);
-  shadowTxt(c,'WINDWARD POST',W/2,86,92,'#ffd166');
+  grad.addColorStop(0,'rgba(10,50,80,0.52)');grad.addColorStop(1,'rgba(10,50,80,0)');
+  c.fillStyle=grad;c.fillRect(0,0,W,310);
+  shadowTxt(c,'WINDWARD POST',W/2,82,88,'#ffd166');
   shadowTxt(c,'NO ENGINE — ALTITUDE IS CURRENCY, THERMALS ARE INCOME',W/2,152,27,'#ffffff');
   shadowTxt(c,'Dive to buy speed · bank in a thermal to climb · land the mail',W/2,192,20,'#ffe2a8','center',700);
   const counts=`${COUNTS.islands} ISLANDS · ${COUNTS.routes} MAIL ROUTES · ${COUNTS.gliders} GLIDERS · ${COUNTS.upgrades} UPGRADES · ${COUNTS.weathers} STORM FRONTS · ${COUNTS.rivals} RIVAL PILOTS`;
@@ -368,30 +412,31 @@ function bigTitle(c,g){
   txt(c,counts,W/2,243,19,'#ffd166','center',900);
   if(g.meta&&(g.meta.best||g.meta.wins))
     shadowTxt(c,`Best score ${g.meta.best||0} · campaigns won ${g.meta.wins||0}`,W/2,292,16,'#e8f4f8','center',700);
-  btn(c,W/2-330,624,310,60,'▶  FLY ROUTE 1','start',true);
-  btn(c,W/2-10,624,310,60,'CHART & HANGAR','map');
-  btn(c,W-196,624,180,60,'? HOW TO FLY','help');
+  btn(c,W/2-330,636,310,56,'▶  FLY ROUTE 1','start',true);
+  btn(c,W/2-10,636,310,56,'CHART & HANGAR','map');
+  btn(c,W-196,636,180,56,'? HOW TO FLY','help');
 }
 function drawMap(c,g){
-  overlay(c,0.74); chip(c,36,28,1208,664,'rgba(6,36,54,0.97)','rgba(255,209,102,0.7)');
+  overlay(c,0.55); chip(c,36,28,1208,664,'rgba(6,36,54,0.97)','rgba(255,209,102,0.7)');
   const route=ROUTES[g.routeIdx], from=g.islands[route.from], to=g.islands[route.to];
   txt(c,'ARCHIPELAGO CHART & HANGAR',70,62,28,'#ffd166','left',900);
   txt(c,`${g.credits} credits · score ${g.score} · route ${g.routeIdx+1}/36 · day ${g.day}`,1210,62,17,'#ffe2a8','right',800);
   chip(c,60,88,560,430,'rgba(10,77,110,0.92)','rgba(255,209,102,0.4)');
+  txt(c,'24 ISLANDS · 36 MAIL ROUTES',76,106,13,'rgba(255,226,168,0.9)','left',900);
   const mx=x=>340+x/13, my=y=>303+y/13;
   c.strokeStyle='rgba(255,209,102,0.95)';c.lineWidth=3;c.setLineDash([8,6]);
   c.beginPath();c.moveTo(mx(from.x),my(from.y));c.lineTo(mx(to.x),my(to.y));c.stroke();c.setLineDash([]);
   for(const is of g.islands){const x=mx(is.x),y=my(is.y);
     c.fillStyle=is.color;c.beginPath();c.ellipse(x,y,22,13,0,0,7);c.fill();
     c.fillStyle='#2e7d4f';c.beginPath();c.ellipse(x,y-4,15,9,0,0,7);c.fill();
-    txt(c,is.name,x,y+(is.id%2?21:-23),10.5,'#ffffff','center',700);}
+    txt(c,is.name,x,y+([21,-23,30][is.id%3]),10.5,'#ffffff','center',700);}
   txt(c,`NEXT: ${route.name}`,340,482,16,'#ffffff','center',900);
   txt(c,`${CARGO[route.cargo].icon} ${CARGO[route.cargo].name} · ${route.rings} rings · ${route.storms} storm front(s) · pay ${route.pay+CARGO[route.cargo].pay}c`,340,505,14,'#cfe8f2','center');
-  txt(c,'GLIDERS — click to buy / fly',660,104,17,'#ffd166','left',900);
+  txt(c,'GLIDERS (8) — click to buy / fly',660,104,17,'#ffd166','left',900);
   GLIDERS.forEach((gl,i)=>{const y=124+i*46, owned=g.ownedGliders.includes(i);
     btn(c,660,y,548,40,`${g.glider===i?'▶ ':''}${gl.name} · cruise ${gl.cruise} · sink ${gl.sink} · hull ${gl.hull} · ${owned?'owned':gl.cost+'c'}`,
       'glider:'+i,g.glider===i);});
-  txt(c,'UPGRADES — click to fit',660,508,17,'#ffd166','left',900);
+  txt(c,'UPGRADES (18) — click to fit · 12 storm fronts · 9 rival pilots',660,508,16,'#ffd166','left',900);
   UPGRADES.forEach((u,i)=>{const x=660+(i%3)*186,y=530+Math.floor(i/3)*26;
     const fitted=g.upgrades.includes(i);
     txt(c,`${fitted?'✓':'·'} ${u.name} ${fitted?'':u.cost+'c'}`,x,y,11.5,fitted?'#8be0a4':'#cfe8f2');});
@@ -403,12 +448,12 @@ function drawMap(c,g){
   txt(c,'Earn credits landing mail. Better wings sink slower, climb faster, dive harder.',340,630,14,'#9db8c4','center');
 }
 function drawDebrief(c,g){
-  const d=g.debrief; overlay(c,0.52);
+  const d=g.debrief; overlay(c,0.38);
   chip(c,310,76,660,548,'rgba(6,36,54,0.96)','rgba(255,209,102,0.7)');
-  shadowTxt(c,'MAIL DELIVERED!',W/2,132,44,'#8be0a4');
+  shadowTxt(c,'MAIL DELIVERED!',600,132,44,'#8be0a4');
   txt(c,d.route.name,W/2,176,19,'#ffffff','center',800);
   // Postmark stamp.
-  c.save();c.translate(880,150);c.rotate(0.32);
+  c.save();c.translate(892,148);c.rotate(0.32);
   c.strokeStyle='rgba(255,140,66,0.9)';c.lineWidth=3.4;
   c.beginPath();c.arc(0,0,44,0,7);c.stroke();
   c.beginPath();c.arc(0,0,35,0,7);c.stroke();
@@ -453,7 +498,7 @@ function drawHelp(c){
     '','◎ Thread the numbered rings in order for chain-multiplied score.',
     'Named storm fronts wear your hull — climb above 760 m or detour.',
     'Nine rival pilots race each leg; land first for the place bonus.',
-    'Land on the TARGET runway: low, under 56 m/s, aligned with its heading.',
+    'Land on the TARGET runway: low, under 58 m/s, aligned with its heading.',
     '','M — chart & hangar (8 gliders, 18 upgrades) between routes.',
     'P — pause · H — this help · mouse/touch buttons work too.',
     '','Deliver all 36 routes across 24 islands to win the campaign.'];
