@@ -32,7 +32,7 @@ export function newGame(seed=20261219){
     message:'', msgT:0};
 }
 export function stats(g){
-  const gl=GLIDERS[g.glider]; let sink=gl.sink,lift=1,ring=150,cargo=1,hull=gl.hull,speed=0;
+  const gl=GLIDERS[g.glider]; let sink=gl.sink,lift=1,ring=170,cargo=1,hull=gl.hull,speed=0;
   for(const id of g.upgrades){ const u=UPGRADES[id];
     if(u.kind==='sink')sink+=u.amount; if(u.kind==='lift')lift+=u.amount;
     if(u.kind==='ring')ring+=u.amount; if(u.kind==='cargo')cargo+=u.amount;
@@ -60,7 +60,7 @@ export function startLeg(g,routeIdx=g.routeIdx){
       name:WEATHERS[(weather.id+i*3)%12].name, vx:(r()-0.5)*6, vy:(r()-0.5)*6}); }
   const st=stats(g);
   g.leg={route,from,to,weather,rings,thermals,storms,
-    x:from.x,y:from.y,alt:620,speed:st.cruise+6,heading:bearing(from,to),
+    x:from.x,y:from.y,alt:680,speed:st.cruise+10,heading:bearing(from,to),
     bank:0,pitch:0,vario:0,hull:Math.min(st.hullMax,g.hullCarry??st.hullMax),time:0,chain:0,ringsHit:0,
     inThermal:false,inStorm:false,stall:false,landed:false,crashed:false,
     rivals:RIVALS.map(rv=>({name:rv.name,prog:0,skill:rv.skill*(0.9+r()*0.25)})),
@@ -76,21 +76,21 @@ export function step(g,input,dt){
   const leg=g.leg; if(!leg||leg.landed||leg.crashed) return [];
   const st=stats(g), ev=[]; leg.time+=dt;
   // Bank rolls the glider; heading follows bank. Pitch trades speed/altitude.
-  leg.bank+= (clamp(input.bank||0,-1,1)*0.95-leg.bank)*Math.min(1,dt*3.2);
-  leg.pitch+=(clamp(input.pitch||0,-1,1)*0.42-leg.pitch)*Math.min(1,dt*2.6);
-  leg.heading+=Math.sin(leg.bank)*dt*0.55*(30/Math.max(16,leg.speed));
+  leg.bank+= (clamp(input.bank||0,-1,1)*0.98-leg.bank)*Math.min(1,dt*4.4);
+  leg.pitch+=(clamp(input.pitch||0,-1,1)*0.46-leg.pitch)*Math.min(1,dt*3.4);
+  leg.heading+=Math.sin(leg.bank)*dt*0.72*(34/Math.max(16,leg.speed));
   const stallSpeed=17;
   leg.stall=leg.speed<stallSpeed;
   if(leg.stall) leg.pitch=Math.min(leg.pitch,-0.18);
   // Energy exchange: diving buys speed, climbing spends it. Drag bleeds both.
-  leg.speed+=(-Math.sin(leg.pitch)*9.8 - (leg.speed-st.cruise)*0.055
-    - (input.brake?7:0) - Math.abs(leg.bank)*0.35)*dt;
-  leg.speed=clamp(leg.speed,11,78);
+  leg.speed+=(-Math.sin(leg.pitch)*12.5 - (leg.speed-st.cruise)*0.04
+    - (input.brake?9.5:0) - Math.abs(leg.bank)*0.3)*dt;
+  leg.speed=clamp(leg.speed,11,94);
   // Thermals: lift is income, and banking inside one is the raise.
   let lift=0; leg.inThermal=false;
   for(const th of leg.thermals){ const d=Math.hypot(leg.x-th.x,leg.y-th.y);
     if(d<th.r){ const core=1-d/th.r;
-      const bankBonus=1+Math.abs(leg.bank)*0.9;
+      const bankBonus=1+Math.abs(leg.bank)*1.15;
       lift=Math.max(lift,th.lift*core*bankBonus*st.lift); leg.inThermal=true; } }
   // Storm fronts: turbulence + hull wear; counter is altitude or detour.
   leg.inStorm=false;
@@ -99,7 +99,7 @@ export function step(g,input,dt){
       leg.inStorm=true; leg.hull-=dt*0.3;
       leg.bank+=Math.sin(leg.time*7+s.r)*dt*0.7; lift-=1.2;
       if(Math.random()<dt*0.4) ev.push('storm'); } }
-  lift=Math.min(lift,6.2);
+  lift=Math.min(lift,7.6);
   leg.vario=Math.sin(leg.pitch)*leg.speed*0.8 - st.sink
     - Math.abs(leg.bank)*0.55 + lift - (input.brake?1.6:0);
   leg.alt+=leg.vario*dt;
@@ -113,7 +113,7 @@ export function step(g,input,dt){
   if(leg.msgT>0) leg.msgT-=dt;
   // Rings: thread them for chain-multiplied score.
   for(const ring of leg.rings){ if(ring.hit) continue;
-    if(Math.hypot(leg.x-ring.x,leg.y-ring.y)<st.ring && Math.abs(leg.alt-ring.alt)<95){
+    if(Math.hypot(leg.x-ring.x,leg.y-ring.y)<st.ring && Math.abs(leg.alt-ring.alt)<115){
       ring.hit=true; leg.ringsHit++; leg.chain++;
       g.bestChain=Math.max(g.bestChain,leg.chain);
       const pts=Math.round(60*leg.chain*st.cargo); leg.scoreLeg+=pts;
@@ -125,17 +125,17 @@ export function step(g,input,dt){
   leg.myProg=clamp(myProg,0,1);
   // Landing: low, slow, roughly aligned with the runway heading.
   const dTo=dist(leg,leg.to), rwy=leg.to.runway*Math.PI/180;
-  const aligned=Math.abs(angDiff(leg.heading,rwy))<1.25||Math.abs(angDiff(leg.heading,rwy+Math.PI))<1.25;
-  leg.canLand=dTo<leg.to.r*0.85 && leg.alt<70;
-  if(leg.alt<=Math.max(95,leg.to.peak*0.4) && dTo<leg.to.r*1.2){
-    if(leg.speed<52 && aligned) return landLeg(g,ev);
-    if(leg.speed>=52){ leg.hull-=5; leg.alt=150; leg.speed=38;
+  const aligned=Math.abs(angDiff(leg.heading,rwy))<1.45||Math.abs(angDiff(leg.heading,rwy+Math.PI))<1.45;
+  leg.canLand=dTo<leg.to.r*0.95 && leg.alt<90;
+  if(leg.alt<=Math.max(112,leg.to.peak*0.45) && dTo<leg.to.r*1.35){
+    if(leg.speed<56 && aligned) return landLeg(g,ev);
+    if(leg.speed>=56){ leg.hull-=4; leg.alt=175; leg.speed=41;
       say(leg,'TOO FAST — bounced off the runway! Flare with SPACE.'); ev.push('crash'); }
-    else { leg.hull-=6; leg.alt=140; leg.speed=36;
+    else { leg.hull-=5; leg.alt=165; leg.speed=39;
       say(leg,`CROSSWIND LANDING — align with runway ${String(leg.to.runway).padStart(3,'0')}°`); ev.push('crash'); }
   }
   if(leg.alt<=4){ // ditched: a fishing boat tows you back into the breeze, once
-    if(!leg.ditched){ leg.ditched=true; leg.hull-=8; leg.alt=150; leg.speed=34;
+    if(!leg.ditched){ leg.ditched=true; leg.hull-=8; leg.alt=195; leg.speed=38;
       say(leg,'DITCHED! A fishing boat towed you back up (-8 hull).'); ev.push('crash'); }
     else { leg.alt=4; leg.hull-=dt*3.5; leg.speed=Math.max(14,leg.speed-dt*8);
       if(leg.hull>0 && leg.inThermal) leg.alt=80;
@@ -237,10 +237,10 @@ export function autopilot(g){
       want=bearing(leg,s)+(errS>=0?-1.25:1.25); }
   const err=angDiff(want,leg.heading);
   const bank=clamp(err*0.75,-0.58,0.58);
-  const desiredSpeed=dTo<900?32:39;
+  const desiredSpeed=dTo<900?34:49;
   let pitch=clamp((targetAlt-leg.alt)/300+(leg.speed-desiredSpeed)*0.018,-0.45,0.5);
-  if(leg.speed<26) pitch=-0.35;
+  if(leg.speed<27) pitch=-0.38;
   if(dTo<750 && leg.alt>135) pitch=-1; // commit to the descent on final                        // dive to buy speed
-  const brake=(dTo<1050 && leg.speed>36)||(dTo<620 && leg.speed>30);                 // flare for the runway
+  const brake=(dTo<1150 && leg.speed>41)||(dTo<650 && leg.speed>33);                 // flare for the runway
   return {bank,pitch,brake};
 }

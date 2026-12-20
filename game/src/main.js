@@ -85,22 +85,26 @@ function stageCover(){
   g.routeIdx=7; g.credits=640; g.score=2480; g.glider=2; g.ownedGliders=[0,1,2];
   g.upgrades=[0,3,6,9]; startLeg(g,7);
   const leg=g.leg, to=leg.to, h=bearing(leg.from,to);
-  leg.heading=h; leg.x=to.x-Math.sin(h)*2350; leg.y=to.y+Math.cos(h)*2350;
-  leg.alt=625; leg.speed=46; leg.bank=0.42; leg.pitch=0.12; leg.vario=3.4;
-  leg.chain=3; leg.ringsHit=2; leg.scoreLeg=360; leg.hull=stats(g).hullMax*0.82;
-  leg.inThermal=true; leg.myProg=0.4; leg.time=74;
-  leg.rings.forEach((r,i)=>{ const d=2350-(i+1)*360, lat=(i%2?1:-1)*(120+i*55);
-    r.x=to.x-Math.sin(h)*d+Math.cos(h)*lat; r.y=to.y+Math.cos(h)*d+Math.sin(h)*lat;
-    r.alt=560+i*30; r.hit=i<2; });
+  leg.heading=h; leg.x=to.x-Math.sin(h)*2600; leg.y=to.y+Math.cos(h)*2600;
+  leg.alt=640; leg.speed=57; leg.bank=0.58; leg.pitch=0.1; leg.vario=3.6;
+  leg.chain=3; leg.ringsHit=3; leg.scoreLeg=360; leg.hull=stats(g).hullMax*0.82;
+  leg.inThermal=true; leg.myProg=0.42; leg.time=74;
+  // Three rings threaded behind, three glowing ahead in a curving chain.
+  const ringAt=[[-520,-160],[-360,60],[-210,-40],[980,130],[1560,-230],[2180,190],[2820,-80]];
+  leg.rings.forEach((r,i)=>{ const [d,lat]=ringAt[i]||[2200,0];
+    r.x=leg.x+Math.sin(h)*d+Math.cos(h)*lat; r.y=leg.y-Math.cos(h)*d+Math.sin(h)*lat;
+    r.alt=600+i*18; r.hit=i<3; });
   const rx=Math.cos(h), ry=Math.sin(h);
-  leg.thermals[0]={x:leg.x+Math.sin(h)*620+rx*430,y:leg.y-Math.cos(h)*620+ry*430,
-    r:330,lift:9.4,phase:1.2};
-  leg.storms[0]={x:leg.x+Math.sin(h)*1250-rx*760,y:leg.y-Math.cos(h)*1250-ry*760,
-    r:560,name:'Stormledger Front',vx:0,vy:0};
+  leg.thermals[0]={x:leg.x+Math.sin(h)*1200-rx*560,y:leg.y-Math.cos(h)*1200-ry*560,
+    r:360,lift:9.4,phase:1.2};
+  leg.thermals[1]={x:leg.x+Math.sin(h)*2100-rx*300,y:leg.y-Math.cos(h)*2100-ry*300,
+    r:330,lift:8.2,phase:3.1};
+  leg.storms[0]={x:leg.x+Math.sin(h)*1950+rx*820,y:leg.y-Math.cos(h)*1950+ry*820,
+    r:780,name:'Stormledger Front',vx:0,vy:0};
   leg.trail=Array.from({length:40},(_,i)=>({x:leg.x-Math.sin(h)*i*26+Math.sin(i*0.4)*36,
     y:leg.y+Math.cos(h)*i*26,alt:leg.alt-i*2.2}));
-  leg.rivals.forEach((rv,i)=>rv.prog=0.52+i*0.045);
-  leg.msg='RING 2/6 · CHAIN ×3 · +180'; leg.msgT=9; g.screen='fly';
+  leg.rivals.forEach((rv,i)=>rv.prog=0.29+i*0.023);
+  leg.msg='◎ CHAIN ×3 · +180'; leg.msgT=2.95; g.screen='fly';
 }
 const shot=params.get('shot');
 if(shot==='cover') stageCover();
@@ -108,7 +112,7 @@ else if(shot==='title'){ stageCover(); g.screen='title'; }
 else if(shot==='delivered'){ stageCover();
   g.debrief={route:g.leg.route,cargo:{icon:'MEDS',name:'medicine vials'},pay:315,
     ringScore:360,smooth:80,place:2,placeBonus:144,total:899,hullPct:82,
-    time:96,rings:5,ringsTotal:6,chain:4};
+    time:64,rings:5,ringsTotal:6,chain:4};
   g.event={id:0,text:'A fisher waves a spare thermos.',
     a:'Take the tea (+hull)',b:'Trade a stamp (+credits)'};
   g.screen='debrief'; }

@@ -18,14 +18,15 @@ aligned with its heading.
 - **12 named weather fronts** with real wind drift, **9 rival pilots**
   racing every leg, **12 harbour events**, daily seeded archipelago,
   meta best-score/campaigns in localStorage.
-- Chase view over recognisable terrain: aircraft in frame, lit cockpit
-  dials (altitude, speed, vario, horizon), compass heading strip,
-  archipelago chart, threat callouts with distance + counter, score math.
+- Golden-hour chase view: one hero glider banked over the archipelago,
+  a glowing ring chain, named storm walls with distance + counter,
+  and a minimal HUD (route, score/chain, race place, ALT/SPEED/VARIO,
+  hull, progress ribbon) that stays out of the frame.
 - WebAudio wind/vario/chimes, keyboard (←→↑↓/WASD, SPACE flare, M chart,
   H help, P pause) + mouse + touch. No build step, no network, no assets:
   plain ES modules under `game/`, simulation in `game/src/engine.js`
-  (pure, headless-playtested by an autopilot bot: 82% of 366 attempted
-  legs landed, median leg 88 s, 2 of 24 bot campaigns won outright).
+  (pure, headless-playtested by an autopilot bot: 87% of 427 attempted
+  legs landed, median leg 67 s, 5 of 24 bot campaigns won outright).
 
 ## Run it
 

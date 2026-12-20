@@ -34,14 +34,14 @@ export const ROUTES = Array.from({length:36},(_,i)=>{
 });
 
 export const GLIDERS = [
-  ['Paper Kite',0,32,1.28,60,'A schoolyard kite with ambitions.'],
-  ['Gullwing Mk I',180,34,1.12,75,'The post office standard. Honest wings.'],
-  ['Mothlight Special',420,37,0.98,85,'Canvas that glows faintly at dusk.'],
-  ['Copperfin Dart',750,41,1.04,90,'Fast, twitchy, beloved by show-offs.'],
-  ['Vesper Albatross',1150,39,0.8,110,'Soars for hours on a rumour of lift.'],
-  ['Stormledger Rig',1700,44,0.88,130,'Iron-braced for weather-front work.'],
-  ['Emberfall Phoenix',2500,48,0.76,140,'Warm updrafts seem to follow it.'],
-  ['The Postmaster',3800,53,0.66,170,'One wing is a sail. The other is a promise.'],
+  ['Paper Kite',0,40,1.28,60,'A schoolyard kite with ambitions.'],
+  ['Gullwing Mk I',180,42,1.12,75,'The post office standard. Honest wings.'],
+  ['Mothlight Special',420,45,0.98,85,'Canvas that glows faintly at dusk.'],
+  ['Copperfin Dart',750,49,1.04,90,'Fast, twitchy, beloved by show-offs.'],
+  ['Vesper Albatross',1150,47,0.8,110,'Soars for hours on a rumour of lift.'],
+  ['Stormledger Rig',1700,52,0.88,130,'Iron-braced for weather-front work.'],
+  ['Emberfall Phoenix',2500,56,0.76,140,'Warm updrafts seem to follow it.'],
+  ['The Postmaster',3800,61,0.66,170,'One wing is a sail. The other is a promise.'],
 ].map(([name,cost,cruise,sink,hull,blurb],i)=>({id:i,name,cost,cruise,sink,hull,blurb}));
 
 export const UPGRADES = [
@@ -95,4 +95,4 @@ export const COUNTS = {islands:ISLANDS.length,routes:ROUTES.length,
   gliders:GLIDERS.length,upgrades:UPGRADES.length,weathers:WEATHERS.length,
   rivals:RIVALS.length,events:EVENTS.length,cargo:CARGO.length};
 
-export const TITLE = 'WINDWARD POST: NO ENGINE — ALTITUDE IS CURRENCY, THERMALS ARE INCOME — 24 islands, 36 mail routes, 8 gliders, 18 upgrades, 12 weather fronts, 9 rival pilots; dive to buy speed, bank to climb';
+export const TITLE = 'WINDWARD POST: NO ENGINE — 24 ISLANDS, 36 MAIL ROUTES, 8 GLIDERS, 18 UPGRADES, 12 STORM FRONTS, 9 RIVAL PILOTS; DIVE FOR SPEED, BANK TO CLIMB, LAND THE MAIL';
